@@ -1,0 +1,199 @@
+CREATE DATABASE DB_Hospital_Management_System;
+USE DB_Hospital_Management_System;
+
+-- Display all details.
+SELECT * FROM DOCTORS;
+SELECT * FROM PATIENTS;
+SELECT * FROM APPOINTMENTS;
+SELECT * FROM BILLING;
+SELECT * FROM TREATMENTS;
+-- Find patients from 123 elm st
+SELECT * FROM PATIENTS WHERE ADDRESS = "123 ELM ST";
+-- Display doctors whose specialization in dermatology and works in westdide clinic
+SELECT first_name, last_name FROM DOCTORS WHERE SPECIALIZATION = "DERMATOLOGY" AND HOSPITAL_BRANCH = "WESTSIDE CLINIC";
+-- update years of experience in doctors
+UPDATE DOCTORS SET YEARS_EXPERIENCE = 30 WHERE DOCTOR_ID = "D001";
+SELECT * FROM DOCTORS;
+-- Update patients address
+UPDATE PATIENTS SET ADDRESS = 'INDIA' WHERE PATIENT_ID = 'P004';
+SELECT * FROM PATIENTS;
+-- limit
+SELECT * FROM DOCTORS WHERE YEARS_EXPERIENCE >= 20 LIMIT 10;
+-- OFFSET
+SELECT * FROM billing LIMIT 10 OFFSET 10;
+-- order by and group by
+SELECT ADDRESS, COUNT(*) AS total_patients FROM patients GROUP BY ADDRESS ORDER BY total_patients DESC;
+-- deleting a record from appointments
+DELETE FROM APPOINTMENTS WHERE APPOINTMENT_ID = "A150";
+SELECT * FROM APPOINTMENTS;
+-- altering doctors table 
+ALTER TABLE DOCTORS RENAME column PHONE_NUMBER to contact_number;
+SELECT * FROM DOCTORS;
+-- Find patients whose gender is FEMALE.
+SELECT * FROM PATIENTS WHERE GENDER = "F";
+-- Display all unique patient cities.
+SELECT DISTINCT PATIENT_ID, FIRST_NAME, LAST_NAME, ADDRESS FROM PATIENTS;
+-- Find appointments with status 'scheduled'.
+SELECT APPOINTMENT_ID, DOCTOR_ID FROM APPOINTMENTS WHERE STATUS = "SCHEDULED" AND REASON_FOR_VISIT ="THERAPY";
+-- Display patients in alphabetical order.
+SELECT FIRST_NAME, PATIENT_ID FROM PATIENTS ORDER BY FIRST_NAME;
+-- Find the top 10 EXPERIENCED doctors.
+SELECT DOCTOR_ID, FIRST_NAME, SPECIALIZATION, YEARS_EXPERIENCE FROM DOCTORS ORDER BY YEARS_EXPERIENCE DESC LIMIT 10;
+-- Display the latest 10 appointments.
+SELECT * FROM appointments ORDER BY appointment_date DESC, appointment_time DESC LIMIT 10; 
+-- Aggregate Functions
+-- Find the total number(COUNT)
+SELECT COUNT(*) FROM DOCTORS;
+SELECT COUNT(*) FROM PATIENTS;
+SELECT COUNT(*) FROM APPOINTMENTS;
+SELECT COUNT(*) FROM BILLING;
+SELECT COUNT(*) FROM TREATMENTS;
+-- Calculate the average EXPERIENCE of DOCTORS.
+SELECT SPECIALIZATION, AVG(YEARS_EXPERIENCE) FROM DOCTORS GROUP BY SPECIALIZATION;
+-- Find the highest treatment cost.
+SELECT MAX(COST) FROM TREATMENTS;
+-- Find the lowest treatment cost.
+SELECT MIN(COST) FROM TREATMENTS;
+-- Calculate the total hospital revenue.
+SELECT SUM(AMOUNT) FROM BILLING;
+-- Find the total number of appointments.
+SELECT COUNT(APPOINTMENT_ID) FROM APPOINTMENTS;
+-- Calculate the average billing amount.
+SELECT AVG(AMOUNT) FROM BILLING;
+-- GROUP BY AND HAVING
+-- Count the number of patients in each city.
+SELECT COUNT(PATIENT_ID), ADDRESS FROM PATIENTS GROUP BY ADDRESS;
+-- Count doctors in each department.
+SELECT COUNT(DOCTOR_ID), SPECIALIZATION FROM DOCTORS GROUP BY SPECIALIZATION;
+-- Find the number of appointments for each doctor.
+SELECT DOCTOR_ID,COUNT(APPOINTMENT_ID) AS TOTAL_APPOINTMENTS FROM APPOINTMENTS GROUP BY DOCTOR_ID;
+-- Find departments having more than 5 doctors.
+SELECT COUNT(DOCTOR_ID), SPECIALIZATION FROM DOCTORS group by SPECIALIZATION;
+-- Find doctors who have handled more than 10 appointments.
+SELECT COUNT(APPOINTMENT_ID), DOCTOR_ID FROM APPOINTMENTS GROUP BY DOCTOR_ID;
+-- JOINS
+-- Display patient names along with their appointment dates.
+SELECT p.first_name,p.last_name,a.appointment_date FROM patients p INNER JOIN appointments a ON p.patient_id = a.patient_id;
+-- Display doctor names along with their department names.
+SELECT d.first_name,d.last_name,dep.department_name FROM doctors d INNER JOIN departments dep ON d.department_id = dep.department_id;
+-- Display patient names, doctor names and appointment dates.
+SELECT p.first_name AS patient_name,d.first_name AS doctor_name,a.appointment_date FROM appointments a INNER JOIN patients p ON a.patient_id = p.patient_id
+INNER JOIN doctors d ON a.doctor_id = d.doctor_id;
+-- Display patient names with their billing amounts.
+SELECT p.first_name, p.last_name, b.amount FROM patients p INNER JOIN billing b ON p.patient_id = b.patient_id;
+-- Display patients who have appointments with a particular doctor.
+SELECT p.first_name,p.last_name FROM patients p INNER JOIN appointments a ON p.patient_id = a.patient_id WHERE a.doctor_id = "D001";
+-- Display patient names and their total billing amounts.
+SELECT p.first_name,p.last_name,SUM(b.amount) AS total_billing FROM patients p INNER JOIN billing b ON p.patient_id = b.patient_id
+GROUP BY p.patient_id, p.first_name, p.last_name;
+-- Display doctor names and the total number of appointments handled by each doctor.
+SELECT d.first_name,d.last_name,COUNT(a.appointment_id) AS total_appointments FROM doctors d LEFT JOIN appointments a ON d.doctor_id = a.doctor_id 
+GROUP BY d.doctor_id, d.first_name, d.last_name;
+-- SUBQUERY
+-- Find patients whose age is greater than the average patient age.
+SELECT * FROM patients WHERE date_of_birth > (SELECT AVG(date_of_birth) FROM patients);
+-- Find treatments whose amount is greater than the average cost.
+SELECT * FROM treatments WHERE cost > (SELECT AVG(cost) FROM treatments);
+-- Find the doctor who has handled the maximum number of appointments.
+SELECT d.doctor_id, d.first_name,COUNT(a.appointment_id) AS total_appointments FROM doctors d INNER JOIN appointments a ON d.doctor_id = a.doctor_id
+GROUP BY d.doctor_id, d.first_name ORDER BY total_appointments DESC LIMIT 1;
+-- Find patients who have never booked an appointment.
+SELECT p.patient_id, p.first_name, p.last_name FROM patients p LEFT JOIN appointments a ON p.patient_id = a.patient_id
+WHERE a.appointment_id IS NULL;
+-- Find the monthly revenue generated by the hospital.
+SELECT YEAR(bill_date) AS revenue_year, MONTH(bill_date) AS revenue_month,SUM(amount) AS monthly_revenue FROM billing
+GROUP BY YEAR(bill_date), MONTH(bill_date) ORDER BY revenue_year, revenue_month;
+-- Calculate the percentage of completed and cancelled appointments.
+SELECT status, COUNT(*) AS total_appointments, ROUND(COUNT(*) * 100.0 /(SELECT COUNT(*) FROM appointments),2) AS percentage
+FROM appointments WHERE status IN ('Completed', 'Cancelled') GROUP BY status;
+-- Find patients who have more than 3 appointments.
+SELECT p.patient_id,p.first_name,COUNT(a.appointment_id) AS total_appointments FROM patients p INNER JOIN appointments a ON p.patient_id = a.patient_id
+GROUP BY p.patient_id, p.first_name HAVING COUNT(a.appointment_id) > 3;
+-- Find the total revenue generated each month.
+SELECT DATE_FORMAT(bill_date, '%Y-%m') AS revenue_month,SUM(amount) AS total_revenue FROM billing
+GROUP BY DATE_FORMAT(bill_date, '%Y-%m') ORDER BY revenue_month; 
+-- WINDOW FUNCTION
+-- Rank doctors based on their appointment count using RANK().
+SELECT doctor_id,total_appointments,RANK() OVER (ORDER BY total_appointments DESC) AS doctor_rank
+FROM (SELECT doctor_id,COUNT(appointment_id) AS total_appointments FROM appointments GROUP BY doctor_id) AS doctor_counts;
+-- Find the second-highest billing amount using DENSE_RANK().
+SELECT * FROM (SELECT bill_id,patient_id,amount,DENSE_RANK() OVER (ORDER BY amount DESC) AS billing_rank FROM billing
+) AS ranked_billing WHERE billing_rank = 2;
+-- Display each patient's current billing amount and their previous billing amount using LAG().
+SELECT patient_id, bill_id, amount AS current_billing,LAG(amount) OVER (PARTITION BY patient_id ORDER BY bill_date, bill_id) 
+AS previous_billing FROM billing;
+-- Display each patient's current billing amount and their previous billing amount using LEAD().
+SELECT patient_id, bill_id, amount AS current_billing,LEAD(amount) OVER (PARTITION BY patient_id ORDER BY bill_date, bill_id) 
+AS previous_billing FROM billing;
+-- VIEWS
+-- Create a VIEW to display patient name, doctor name, department and appointment date.
+CREATE VIEW hospital_appointment_view AS 
+SELECT p.first_name AS patient_name, a.appointment_date FROM appointments a INNER JOIN patients p ON a.patient_id = p.patient_id;
+SELECT * FROM hospital_appointment_view;
+-- STORED PROCEDURE
+-- Create a stored procedure to display all appointments for a given doctor.
+DELIMITER //
+CREATE PROCEDURE GetDoctorAppointments(IN doc_id VARCHAR(50))
+BEGIN
+    SELECT * FROM appointments WHERE doctor_id = doc_id;
+END //
+DELIMITER ;
+CALL GetDoctorAppointments("D005");
+DROP PROCEDURE GetDoctorAppointments;
+-- Create a stored procedure to calculate the total billing amount of a particular patient.
+DELIMITER //
+CREATE PROCEDURE GetPatientBill(IN pat_id VARCHAR(30))
+BEGIN
+    SELECT patient_id, SUM(amount) AS total_billing FROM billing WHERE patient_id = pat_id GROUP BY patient_id;
+END //
+DELIMITER ;
+CALL GetPatientBill("P002");
+DROP PROCEDURE GetPatientBill;
+-- Display appointments between two dates.
+DELIMITER //
+CREATE PROCEDURE GetAppointmentsByDate(IN start_date DATE,IN end_date DATE)
+BEGIN
+    SELECT * FROM appointments WHERE appointment_date BETWEEN start_date AND end_date;
+END //
+DELIMITER ;
+CALL GetAppointmentsByDate('2023-01-01', '2023-01-31');
+-- TRIGGERS
+CREATE TABLE patient_log (log_id INT AUTO_INCREMENT PRIMARY KEY, patient_id VARCHAR(30), action_type VARCHAR(50), action_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+description VARCHAR(255));
+DELIMITER //
+CREATE TRIGGER after_patient_insert
+AFTER INSERT ON patients
+FOR EACH ROW
+BEGIN
+    INSERT INTO patient_log (patient_id, action_type, description) VALUES
+    (NEW.patient_id, 'INSERT', 'New patient added');
+END //
+DELIMITER ;
+INSERT INTO patients (patient_id, first_name, last_name, gender, date_of_birth, contact_number, address, registration_date, insurance_provider, insurance_number, email) VALUES
+('P051', 'ramya', 'sathis', 'M', '1993-12-27', '111111111111', 'India', '2023-04-28', 'WellnessCorp', 'INS712210', 'ramya.sathis@mail.com');
+SELECT * FROM patient_log;
+INSERT INTO patients (patient_id, first_name, last_name, gender, date_of_birth, contact_number, address, registration_date, insurance_provider, insurance_number, email) VALUES
+('P052', 'arun', 'kumar', 'M', '1995-05-12', '987654321001', 'Chennai', '2023-05-10', 'Star Health', 'INS712211', 'arun.kumar@mail.com'),
+('P053', 'priya', 'sharma', 'F', '1998-08-20', '987654321002', 'Coimbatore', '2023-05-15', 'HDFC Ergo', 'INS712212', 'priya.sharma@mail.com'),
+('P054', 'rahul', 'raj', 'M', '1990-03-15', '987654321003', 'Madurai', '2023-06-02', 'ICICI Lombard', 'INS712213', 'rahul.raj@mail.com'),
+('P055', 'divya', 'kumar', 'F', '2000-11-25', '987654321004', 'Salem', '2023-06-18', 'WellnessCorp', 'INS712214', 'divya.kumar@mail.com'),
+('P056', 'karthik', 'rajan', 'M', '1988-07-10', '987654321005', 'Trichy', '2023-07-05', 'Care Health', 'INS712215', 'karthik.rajan@mail.com'),
+('P057', 'sneha', 'ravi', 'F', '1996-02-18', '987654321006', 'Chennai', '2023-07-20', 'HDFC Ergo', 'INS712216', 'sneha.ravi@mail.com'),
+('P058', 'vijay', 'kumar', 'M', '1985-09-30', '987654321007', 'Erode', '2023-08-11', 'Niva Bupa', 'INS712217', 'vijay.kumar@mail.com'),
+('P059', 'meena', 'devi', 'F', '1992-12-05', '987654321008', 'Vellore', '2023-09-01', 'Care Health', 'INS712218', 'meena.devi@mail.com'),
+('P060', 'suresh', 'babu', 'M', '1978-04-22', '987654321009', 'Tirunelveli', '2023-09-15', 'Star Health', 'INS712219', 'suresh.babu@mail.com');
+SELECT * FROM patient_log;
+SELECT * FROM patients;
+-- before inserting a value use trigger
+DELIMITER @@
+CREATE TRIGGER before_patient_insert
+BEFORE INSERT ON patients
+FOR EACH ROW
+BEGIN
+SET NEW.first_name = UPPER(NEW.first_name);
+END @@
+DELIMITER ;
+INSERT INTO patients (patient_id, first_name, last_name, gender, date_of_birth, contact_number, address, registration_date, insurance_provider, insurance_number, email) VALUES
+('P061', 'vijay', 'kannan', 'M', '1985-09-30', '98765432147', 'salem', '2023-08-11', 'Niva Bupa', 'INS712217', 'vijay.kannan@mail.com');
+select * from patients;
+select * from patient_log;
